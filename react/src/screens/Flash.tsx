@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BY_ID, typeLabel } from '../lib/data';
 import { longDate, today } from '../lib/util';
 import { shrink } from '../lib/photo';
+import { logEvent } from '../lib/log';
 import { useNav } from '../lib/nav';
 import { Btn, FileBtn, Note } from '../components/ui';
 import { IcFlip, IcGal, IcX } from '../components/Icons';
@@ -26,6 +27,7 @@ export function Flash({ id, onClose }: { id: string; onClose: () => void }) {
       stream.current = st; video.current.srcObject = st; video.current.play().catch(() => {});
     } catch (e) {
       if (my !== tok.current) return;
+      logEvent('camera', e);
       setMsg((e as Error)?.name === 'NotAllowedError' ? 'Accès à la caméra refusé' : 'Caméra indisponible');
     }
   }, [facing, stop]);

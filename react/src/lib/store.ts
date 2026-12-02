@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { BY_ID, PLACES } from './data';
 import { hhmm, isoOf, PHOTO_RE } from './util';
+import { logEvent } from './log';
 
 /* Mêmes clés qu'avant : les données et comptes existants restent valables. */
 export const KEY = 'carnet.visits';
@@ -75,6 +76,7 @@ export function clearAll() {
 }
 export type SaveResult = 'ok' | 'nophoto' | 'fail';
 export function saveVisit(id: string, v: { date: string; note: string; photo: string | null }): SaveResult {
+  const sizeKb = v.photo ? Math.round(v.photo.length / 1024) : 0;
   const prev = visits[id];
   visits = { ...visits, [id]: { date: v.date, note: v.note.trim(), photo: v.photo, updatedAt: Date.now() } };
   const undo = () => { const n = { ...visits }; if (prev) n[id] = prev; else delete n[id]; visits = n; };
@@ -82,6 +84,7 @@ export function saveVisit(id: string, v: { date: string; note: string; photo: st
   if (!persist()) {
     if (visits[id].photo) {
       visits = { ...visits, [id]: { ...visits[id], photo: null } };
+      logEvent('stockage', 'photo refusée (' + sizeKb + ' Ko)');
       if (persist()) res = 'nophoto'; else { undo(); return 'fail'; }
     } else { undo(); return 'fail'; }
   }
@@ -189,6 +192,7 @@ export async function sync() {
     emit();
     void changed;
   } catch (e) {
+    logEvent('synchro', e);
     persist(); saveMeta();
     setStatus('Échec de la synchronisation : ' + ((e as Error)?.message ? (e as Error).message : 'réseau indisponible') + '. Nouvel essai au prochain changement.');
   } finally {

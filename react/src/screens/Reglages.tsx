@@ -4,6 +4,7 @@ import { cleanVisit, clearAll, count, getLastOk, getVisits, importVisits, passwo
 import { hhmm, today } from '../lib/util';
 import { Btn, Field, FileBtn, Panel } from '../components/ui';
 import { Sec } from '../components/Fiche';
+import { clearLog, readLog, report } from '../lib/log';
 
 interface InstallEvt extends Event { prompt: () => Promise<void>; userChoice: Promise<unknown> }
 let installEvt: InstallEvt | null = null;
@@ -106,6 +107,12 @@ export function Reglages() {
         <p className="mut" style={{ marginBottom: 12 }}>Les visites affichées au premier lancement sont des données de démonstration. Les lieux, adresses et coordonnées sont authentiques.</p>
         <div className="vstack"><Btn kind="warn" id="r-reset" onClick={() => { if (confirm('Vider entièrement le carnet ?' + (session ? ' Il sera aussi vidé sur votre compte.' : ''))) clearAll(); }}>Vider le carnet</Btn>
           {!session && <Btn kind="alt" id="r-seed" onClick={() => { if (confirm('Remplacer le carnet actuel par les visites de démonstration ?')) reseed(); }}>Recharger les visites de démonstration</Btn>}</div>
+      </Panel>
+      <Sec a="Diagnostic" />
+      <Panel>
+        <p className="mut" style={{ marginBottom: 12 }}>En cas de problème (photo, synchro…), copiez le journal et envoyez-le : il ne contient ni vos photos ni vos notes. {readLog().length} événement{readLog().length > 1 ? 's' : ''} enregistré{readLog().length > 1 ? 's' : ''}.</p>
+        <div className="vstack"><Btn kind="alt" id="r-log" onClick={() => { const t = report(n); navigator.clipboard?.writeText(t).then(() => alert('Journal copié.'), () => prompt('Copiez le journal :', t)) ?? prompt('Copiez le journal :', t); }}>Copier le journal</Btn>
+          <Btn kind="alt" id="r-logclr" onClick={() => { clearLog(); location.reload(); }}>Effacer le journal</Btn></div>
       </Panel>
       <Sec a="À propos" />
       <Panel><p className="mut">L'apPréfet, v1.0 (React · HeroUI). Application non officielle, sans lien avec le ministère de l'Intérieur. Vos données restent sur cet appareil, sauf si vous activez la synchronisation : elles sont alors stockées sur votre compte Supabase, visibles de vous seul. Les tuiles de la carte sont chargées depuis OpenStreetMap / IGN.</p></Panel>
